@@ -4,19 +4,17 @@ import Order from '../order/order.model.js';
 import Product from '../product/product.model.js';
 import User from '../user/user.model.js';
 import { ApiError } from '../../utils/ApiError.js';
-import {
-    ORDER_STATUS,
-    PAYMENT_STATUS,
-} from '../../constants/status.js';
+import { ORDER_STATUS, PAYMENT_STATUS } from '../../constants/status.js';
 import { PAYMENT_CURRENCY } from '../../constants/payment.js';
 import { generateTransactionId } from '../../utils/generateTransactionId.js';
 import { sslCommerzService } from '../../services/sslcommerz.service.js';
 import { emailService } from '../../services/email.service.js';
 import { paginationQuerySchema } from '../../validators/common.validation.js';
 import { z } from 'zod';
+import Env from '../../config/env.config.js';
 
 const buildUrls = (tranId: string) => {
-    const base = process.env.BETTER_AUTH_URL || 'http://localhost:5000';
+    const base = Env.backend_url;
     return {
         successUrl: `${base}/api/payments/validate/${tranId}`,
         failUrl: `${base}/api/payments/validate/${tranId}`,
@@ -46,7 +44,10 @@ const initiatePayment = async (userId: string, orderId: string) => {
     const gatewayResponse = await sslCommerzService.initiatePayment({
         tranId,
         amount: order.total,
-        productName: order.items.map((item) => item.name).join(', ').slice(0, 200),
+        productName: order.items
+            .map((item) => item.name)
+            .join(', ')
+            .slice(0, 200),
         customerName: user.name,
         customerEmail: user.email,
         customerPhone: user.phone || 'N/A',
@@ -76,7 +77,10 @@ const initiatePayment = async (userId: string, orderId: string) => {
 
 const finalizePayment = async (
     payment: IPayment,
-    status: PAYMENT_STATUS.SUCCESS | PAYMENT_STATUS.FAILED | PAYMENT_STATUS.CANCELLED,
+    status:
+        | PAYMENT_STATUS.SUCCESS
+        | PAYMENT_STATUS.FAILED
+        | PAYMENT_STATUS.CANCELLED,
     gatewayResponse?: Record<string, unknown>,
 ) => {
     payment.status = status;
@@ -91,7 +95,10 @@ const finalizePayment = async (
     }
 
     if (status === PAYMENT_STATUS.SUCCESS) {
-        if (order.status !== ORDER_STATUS.PAID && order.status !== ORDER_STATUS.COMPLETED) {
+        if (
+            order.status !== ORDER_STATUS.PAID &&
+            order.status !== ORDER_STATUS.COMPLETED
+        ) {
             order.status = ORDER_STATUS.PAID;
             await order.save();
 
@@ -143,7 +150,8 @@ const handleIPN = async (body: {
         );
 
         const isValid =
-            (validation.status === 'VALID' || validation.status === 'VALIDATED') &&
+            (validation.status === 'VALID' ||
+                validation.status === 'VALIDATED') &&
             (!body.amount || Number(validation.amount) >= payment.amount);
 
         if (isValid) {
@@ -183,7 +191,10 @@ const validatePayment = async (tranId: string, valId?: string) => {
             payment.amount,
         );
 
-        if (validation.status === 'VALID' || validation.status === 'VALIDATED') {
+        if (
+            validation.status === 'VALID' ||
+            validation.status === 'VALIDATED'
+        ) {
             await finalizePayment(
                 payment,
                 PAYMENT_STATUS.SUCCESS,

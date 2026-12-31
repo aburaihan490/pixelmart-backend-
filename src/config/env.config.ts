@@ -23,6 +23,7 @@ const Env = {
     sslcommerz_store_id: get_env('SSLCOMMERZ_STORE_ID'),
     sslcommerz_store_password: get_env('SSLCOMMERZ_STORE_PASSWORD'),
     sslcommerz_is_live: get_env('SSLCOMMERZ_IS_LIVE'),
+    backend_url: get_env('BACKEND_URL'),
     ai_api_key: get_env('AI_API_KEY'),
 };
 
